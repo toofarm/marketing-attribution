@@ -1,0 +1,5 @@
+---
+alwaysApply: true
+---
+
+Always read project context from .cursor/ folder before making suggestions or changes.

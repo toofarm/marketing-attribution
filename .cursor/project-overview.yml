@@ -1,0 +1,98 @@
+# Project Overview
+
+## What this app does
+
+This app describes a data engineering pipeline that ingests campaign performance data from Meta and Google Ads on a daily schedule, stores raw data in PostgreSQL (dev) or Snowflake (prod), transforms it with dbt, and serves an attribution model to make performance predictions. The whole thing runs locally via Docker Compose during development.
+
+## What technologies are used
+
+- Python
+- SQL
+- Airflow
+- Docker
+- PostgreSQL
+- Snowflake
+- Docker Compose
+- DBT
+- Meta Ads API
+- Google Ads API
+
+## Project structure
+
+- `src/`: Source code for the project (Python)
+- `dbt/`: DBT project files
+- `airflow/`: Airflow project files
+- `tests/`: Test files for Python code (pytest)
+- `docker-compose.yml`: Docker Compose file for the project's dev environment
+- `ml/`: Machine learning model files
+
+## Database structure
+
+- `raw`: For landing API data as-is
+- `staging`: For intermediate transformations
+- `marts`: For fact and dimension tables
+- `airflow`: For Airflow metadata
+- `predictions`: For machine learning predictions
+
+## Project plan
+
+### Phase 1: Infrastructure setup
+
+- [ ] Set up PostgreSQL (dev) or Snowflake (prod)
+- [ ] Set up Docker Compose for local development
+- [ ] Confirm Airflow is working with the local Docker environment
+- [ ] Confirm dbt is working with the local Docker environment
+- [ ] Created database schema in PostgreSQL (dev) or Snowflake (prod)
+
+### Phase 2: Data ingestion
+
+- [ ] Ingest data from Meta and Google Ads APIs into PostgreSQL (dev) or Snowflake (prod)
+- [ ] Store raw data in the `raw` schema
+- [ ] Create a daily Airflow DAG to ingest data
+- [ ] Test the ingestion process
+
+#### Phase 2 detailed explanation
+
+Build one DAG per platform. They should share the same general structure and schedule (@daily), but remain independent so a failure in one doesn't block the other.
+Each DAG should follow this task sequence:
+
+Extract → Validate → Load → Trigger dbt
+The Extract task calls the platform API for the previous day's data (always ingest execution_date - 1 so you're never pulling incomplete in-flight data). Return the raw response as a Python dict.
+
+The Validate task uses a simple hand-rolled check to assert that required fields are present, spend values are non-negative, and the date range matches what you requested. Failing validation should fail the task loudly rather than silently loading bad data.
+
+The Load task writes raw JSON into a raw.meta_insights or raw.google_ads_insights table. Store the raw payload as a JSONB column alongside extracted scalar fields. This gives you a replayable source of truth and mirrors a common pattern in production data lakes.
+
+The Trigger dbt task uses Airflow's BashOperator to run dbt run --select staging.stg_meta_insights (or the Google equivalent) so that your staging models stay current after each load. Reserve the full dbt run for a separate downstream DAG that fires once both platform DAGs have completed successfully, using Airflow's TriggerDagRunOperator or a sensor.
+
+### Phase 3: Data transformation layer
+
+- [ ] Transform the raw data into a unified schema using dbt
+- [ ] Test the transformation process
+
+#### Phase 3 detailed explanation
+
+Organize dbt models into three layers, which is standard dbt convention:
+
+Staging models (stg_meta_insights, stg_google_insights) clean and type-cast the raw data. Rename columns to a consistent schema, cast strings to appropriate types, and handle nulls. The goal is a 1:1 transformation of the raw source with no business logic yet.
+
+Intermediate models unify the two platforms into a single int_ad_performance model with a consistent schema: date, platform, campaign_id, campaign_name, ad_set_id, impressions, clicks, spend, conversions. This is the layer where you handle any platform-specific quirks in how metrics are defined.
+
+Mart models are your analytics-ready outputs. The key one here is mart_attribution_inputs, which pivots the data so that each row represents a conversion event with an ordered sequence of prior touchpoints across both platforms. This is what your ML model will consume. You'll also want a simpler mart_campaign_performance model for the dashboard's summary view.
+
+Add schema.yml files with column-level documentation and dbt tests (not_null, unique, accepted_values) for your key fields.
+
+### Phase 4: Machine learning model
+
+- [ ] Build a machine learning model to make performance predictions
+- [ ] Test the model
+
+#### Phase 4 detailed explanation
+
+Keep the ML component simple and well-motivated. The goal is coherence, not sophistication.
+
+Training (ml/train.py): Load mart_attribution_inputs from the database. Each training example is a conversion with a sequence of touchpoints (e.g., [meta_prospecting, google_search, meta_retargeting]). Use the shap library on top of a scikit-learn gradient boosted classifier or logistic regression to compute Shapley values — these represent each touchpoint's marginal contribution to the conversion. Serialize the trained model with joblib.
+
+Scoring (ml/score.py): Load the model and apply it to recent attribution data, writing Shapley-value-weighted attribution scores back to a mart_attribution_results table. A row in this table looks like: date, platform, campaign_id, attributed_conversions (a fractional value).
+
+Airflow integration: Add a third DAG (attribution_model.py) that runs after the dbt mart models are complete. It calls score.py as a PythonOperator task. Run train.py separately on a weekly schedule or trigger it manually — you don't need to retrain daily.
