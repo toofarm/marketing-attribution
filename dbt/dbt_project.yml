@@ -1,0 +1,25 @@
+# Marketing Attribution dbt project
+# Staging -> staging.*, intermediate -> intermediate.*, marts -> marts.*
+name: marketing_attribution
+config-version: 2
+version: "1.0.0"
+profile: marketing_attribution
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  marketing_attribution:
+    staging:
+      +schema: staging
+    intermediate:
+      +schema: intermediate
+    marts:
+      +schema: marts

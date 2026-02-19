@@ -1,6 +1,13 @@
-# Byte-compiled / optimized / DLL files
+# Python
 __pycache__/
 .env*
+venv/
+.venv/
 
 # Airflow logs, database, and config files
 airflow.db
+airflow/logs/
+airflow/dags/agent_debug.log
+
+# Cursor
+.cursor/
