@@ -19,9 +19,13 @@ from airflow.sdk import dag, task, get_current_context
 def example_dbt_debug() -> dict:
     # SDK tasks may not get **kwargs; use get_current_context() for XCom
     ctx = get_current_context()
-    ti = ctx["ti"]
+    ti = ctx["ti"]  # pyright: ignore[reportTypedDictNotRequiredAccess]
     # #region agent log
-    diagnostics = {"H2_env": None, "H3_profile": None, "H4_dbt_debug": None}
+    diagnostics: dict[str, dict[str, str | bool | list[str] | None] | None] = {
+        "H2_env": None,
+        "H3_profile": None,
+        "H4_dbt_debug": None,
+    }
     ti.xcom_push(key="agent_debug", value={"status": "started", **diagnostics})
     # #endregion
     diagnostics["H2_env"] = {

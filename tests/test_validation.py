@@ -3,6 +3,7 @@ import pytest
 from airflow.src.validation import (  # type: ignore[import-untyped]
     validate_meta_insights_data_row,
     validate_google_ads_campaign_row,
+    validate_google_ads_campaign_row_date_range,
 )
 
 
@@ -87,4 +88,26 @@ def test_validate_google_ads_campaign_row_negative_metrics():
                 "cost_micros": -100,
             },
         }
+    )
+
+
+def test_validate_google_ads_campaign_row_date_range_match():
+    row = {
+        "campaign": {"id": "1", "name": "C"},
+        "segments": {"date": "2025-01-15"},
+        "metrics": {"impressions": 1, "clicks": 0, "cost_micros": 0},
+    }
+    assert validate_google_ads_campaign_row_date_range(
+        row, "2025-01-15"  # type: ignore[arg-type]
+    )
+
+
+def test_validate_google_ads_campaign_row_date_range_mismatch():
+    row = {
+        "campaign": {"id": "1", "name": "C"},
+        "segments": {"date": "2025-01-15"},
+        "metrics": {"impressions": 1, "clicks": 0, "cost_micros": 0},
+    }
+    assert not validate_google_ads_campaign_row_date_range(
+        row, "2025-01-16"  # type: ignore[arg-type]
     )

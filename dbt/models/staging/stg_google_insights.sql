@@ -1,10 +1,10 @@
--- Staging: raw.google_ads_insights -> staging.stg_google_insights (placeholder until raw table exists)
--- Select from raw.google_ads_insights in Phase 2; for now return empty result set.
+-- Staging: raw.google_ads_insights -> staging.stg_google_insights
+-- Clean and type-cast raw data; unified schema with stg_meta_insights (date, campaign_id, campaign_name, impressions, clicks, spend).
 select
-    cast(null as date) as date,
-    cast(null as text) as campaign_id,
-    cast(null as text) as campaign_name,
-    cast(null as bigint) as impressions,
-    cast(null as bigint) as clicks,
-    cast(null as double precision) as spend
-where 1 = 0
+    date::date as date,
+    campaign_id::text as campaign_id,
+    campaign_name::text as campaign_name,
+    impressions::bigint as impressions,
+    clicks::bigint as clicks,
+    spend::double precision as spend
+from raw.google_ads_insights
