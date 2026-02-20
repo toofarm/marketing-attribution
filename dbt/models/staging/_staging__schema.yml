@@ -1,0 +1,7 @@
+# Staging models: 1:1 from raw; column docs and tests added as sources exist
+version: 2
+models:
+  - name: stg_meta_insights
+    description: Staging layer for Meta Ads insights (from raw.meta_insights).
+  - name: stg_google_insights
+    description: Staging layer for Google Ads insights (from raw.google_ads_insights).

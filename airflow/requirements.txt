@@ -1,0 +1,6 @@
+apache-airflow-providers-celery
+dbt-postgres
+google-ads>=23.0.0
+psycopg2-binary
+requests
+pytest

@@ -1,0 +1,5 @@
+# Intermediate models: unified platform-agnostic layer
+version: 2
+models:
+  - name: int_ad_performance
+    description: Unified ad performance (Meta + Google) with consistent schema.

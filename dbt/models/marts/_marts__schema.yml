@@ -1,0 +1,7 @@
+# Mart models: analytics-ready outputs
+version: 2
+models:
+  - name: mart_attribution_inputs
+    description: Conversion events with touchpoint sequence for ML attribution.
+  - name: mart_campaign_performance
+    description: Campaign performance summary for dashboards.

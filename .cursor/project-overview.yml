@@ -38,11 +38,11 @@ This app describes a data engineering pipeline that ingests campaign performance
 
 ### Phase 1: Infrastructure setup
 
-- [ ] Set up PostgreSQL (dev) or Snowflake (prod)
-- [ ] Set up Docker Compose for local development
-- [ ] Confirm Airflow is working with the local Docker environment
-- [ ] Confirm dbt is working with the local Docker environment
-- [ ] Created database schema in PostgreSQL (dev) or Snowflake (prod)
+- [X] Set up PostgreSQL (dev) or Snowflake (prod)
+- [X] Set up Docker Compose for local development
+- [X] Confirm Airflow is working with the local Docker environment
+- [X] Confirm dbt is working with the local Docker environment
+- [X] Created database schema in PostgreSQL (dev) or Snowflake (prod)
 
 ### Phase 2: Data ingestion
 
