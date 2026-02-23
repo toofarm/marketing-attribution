@@ -1,6 +1,6 @@
 """
 Google Ads pipeline: daily extract from Google Ads API, validate, load into raw.google_ads_insights.
-Runs at 2AM UET (Europe/Kyiv). Uses (ingestion_date, date, campaign_id) as primary key; conflicts are skipped.
+Runs at 2AM UTC. Uses (ingestion_date, date, campaign_id) as primary key; conflicts are skipped.
 """
 
 import logging
@@ -11,6 +11,7 @@ import pendulum
 from airflow.sdk import dag, task, get_current_context
 from airflow.providers.postgres.hooks.postgres import PostgresHook  # type: ignore[import-untyped]
 from typing import Optional
+from src.dbt import dbt_run, dbt_test
 
 # Allow importing from airflow/src when DAG runs (workspace mounted at /workspace)
 if "/workspace/airflow" not in sys.path:
@@ -74,7 +75,7 @@ def _row_from_google_ads_row(ga_row: object) -> dict:
 @dag(
     dag_id="google_ads_pipeline",
     schedule="0 2 * * *",
-    start_date=pendulum.datetime(2025, 1, 1, tz="Europe/Kyiv"),
+    start_date=pendulum.datetime(2025, 1, 1, tz="UTC"),
     catchup=False,
     tags=["google", "ingestion"],
     default_args={
@@ -99,7 +100,9 @@ def google_ads_pipeline():
             data_date = logical_date - timedelta(days=1)
         data_date_str = data_date.strftime("%Y-%m-%d")
 
-        customer_id = os.environ.get("GOOGLE_ADS_CUSTOMER_ID", "").strip().replace("-", "")
+        customer_id = (
+            os.environ.get("GOOGLE_ADS_CUSTOMER_ID", "").strip().replace("-", "")
+        )
         developer_token = os.environ.get("GOOGLE_ADS_DEVELOPER_TOKEN")
         client_id = os.environ.get("GOOGLE_ADS_CLIENT_ID")
         client_secret = os.environ.get("GOOGLE_ADS_CLIENT_SECRET")
@@ -230,21 +233,28 @@ def google_ads_pipeline():
         return inserted
 
     @task.python(task_id="trigger_dbt")
-    def trigger_dbt() -> None:
-        """Run dbt run --select staging.stg_google_insights so staging stays current after load."""
-        result = subprocess.run(
-            ["dbt", "run", "--select", "staging.stg_google_insights"],
-            cwd="/opt/dbt",
-            capture_output=True,
-            text=True,
-            env=os.environ,
+    def do_dbt_run() -> str:
+        """Run dbt: stg_google_insights and all downstream (int_google_performance, mart_campaign_performance)."""
+        return dbt_run(
+            [
+                "stg_google_insights",
+                "int_google_performance",
+                "mart_campaign_performance",
+            ]
         )
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"dbt run failed: {result.stderr or result.stdout}"
-            )
 
-    extract() >> validate() >> load() >> trigger_dbt()
+    @task.bash(task_id="dbt_test")
+    def do_dbt_test() -> str:
+        """Run dbt tests on staging and intermediate; fails pipeline if schema/quality checks fail."""
+        return dbt_test(
+            [
+                "stg_google_insights",
+                "int_google_performance",
+                "mart_campaign_performance",
+            ]
+        )
+
+    extract() >> validate() >> load() >> do_dbt_run() >> do_dbt_test()
 
 
 google_ads_pipeline()  # pyright: ignore[reportUnusedExpression]

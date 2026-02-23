@@ -1,7 +1,28 @@
-# Staging models: 1:1 from raw; column docs and tests added as sources exist
+# Staging models: 1:1 from raw; column docs and tests (fail pipeline when schema/quality violated)
 version: 2
 models:
   - name: stg_meta_insights
-    description: Staging layer for Meta Ads insights (from raw.meta_insights).
+    description: Staging layer for Meta Ads insights (from raw.meta_insights). One row per raw row; types aligned with MetaInsightsDataRow.
+    columns:
+      - name: date
+        description: Report date (from raw date_start).
+        tests:
+          - not_null
+      - name: campaign_id
+        description: Meta campaign ID (optional in API).
+      - name: campaign_name
+        description: Meta campaign name (optional in API).
+      - name: impressions
+        description: Impressions; coalesced to 0 if null in raw.
+        tests:
+          - not_null
+      - name: clicks
+        description: Clicks; coalesced to 0 if null in raw.
+        tests:
+          - not_null
+      - name: spend
+        description: Spend; coalesced to 0.0 if null in raw.
+        tests:
+          - not_null
   - name: stg_google_insights
     description: Staging layer for Google Ads insights (from raw.google_ads_insights).

@@ -3,6 +3,7 @@ __pycache__/
 .env
 venv/
 .venv/
+.pytest_cache/
 
 # Airflow logs, database, and config files
 airflow.db

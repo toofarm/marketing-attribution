@@ -1,6 +1,7 @@
 """
-Meta Ads pipeline: daily extract from Meta Marketing API, validate, load into raw.meta_insights.
-Runs at 2AM UET (Europe/Kyiv). Uses (ingestion_date, date_start, date_stop) as primary key; conflicts are skipped.
+Meta Ads pipeline: daily extract from Meta Marketing API, validate, load into raw.meta_insights,
+then run dbt (staging -> intermediate -> marts) and dbt test. Fails pipeline if tests fail.
+Runs at 2AM UTC. Uses (ingestion_date, date_start, date_stop) as primary key; conflicts are skipped.
 """
 
 import json
@@ -12,6 +13,7 @@ import requests
 from airflow.sdk import dag, task
 from airflow.providers.postgres.hooks.postgres import PostgresHook  # type: ignore[import-untyped]
 from typing import Optional
+from src.dbt import dbt_run, dbt_test
 
 # Allow importing from airflow/src when DAG runs (workspace mounted at /workspace)
 if "/workspace/airflow" not in sys.path:
@@ -66,7 +68,7 @@ def _normalize_meta_row(raw: dict) -> dict:
 @dag(
     dag_id="meta_ads_pipeline",
     schedule="0 2 * * *",
-    start_date=pendulum.datetime(2025, 1, 1, tz="Europe/Kyiv"),
+    start_date=pendulum.datetime(2025, 1, 1, tz="UTC"),
     catchup=False,
     tags=["meta", "ingestion"],
     default_args={
@@ -198,7 +200,21 @@ def meta_ads_pipeline():
             conn.close()
         return inserted
 
-    _ = extract() >> validate() >> load()
+    @task.bash(task_id="dbt_run")
+    def do_dbt_run() -> str:
+        """Run dbt: stg_meta_insights and all downstream (int_ad_performance, mart_campaign_performance)."""
+        return dbt_run(
+            ["stg_meta_insights", "int_ad_performance", "mart_campaign_performance"]
+        )
+
+    @task.bash(task_id="dbt_test")
+    def do_dbt_test() -> str:
+        """Run dbt tests on staging and intermediate; fails pipeline if schema/quality checks fail."""
+        return dbt_test(
+            ["stg_meta_insights", "int_ad_performance", "mart_campaign_performance"]
+        )
+
+    extract() >> validate() >> load() >> do_dbt_run() >> do_dbt_test()
 
 
 meta_ads_pipeline()

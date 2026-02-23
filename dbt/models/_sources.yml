@@ -1,0 +1,53 @@
+# Raw schema: landing tables populated by Airflow ingestion.
+# Use source('raw', 'meta_insights') in staging models.
+version: 2
+sources:
+  - name: raw
+    description: Raw API payloads from Meta and Google Ads ingestion.
+    database: "{{ target.dbname }}"
+    schema: raw
+    tables:
+      - name: meta_insights
+        description: Meta Marketing API insights; one row per API data row (date_start, date_stop, campaign, metrics).
+        columns:
+          - name: ingestion_date
+            description: Date the pipeline loaded this row.
+          - name: date_start
+            description: Start of the report period (API field).
+          - name: date_stop
+            description: End of the report period (API field).
+          - name: campaign_id
+            description: Meta campaign ID (optional in API).
+          - name: campaign_name
+            description: Meta campaign name (optional in API).
+          - name: impressions
+            description: Impressions (API returns as string; stored as bigint).
+          - name: clicks
+            description: Clicks (API returns as string; stored as bigint).
+          - name: spend
+            description: Spend (API returns as string; stored as double).
+          - name: payload
+            description: Full API row as JSONB for replay.
+          - name: created_at
+            description: Row insert timestamp.
+      - name: google_insights
+        description: Raw insights from Google Ads API. Primary key (ingestion_date, date, campaign_id)
+        columns:
+          - name: ingestion_date
+            description: Date the pipeline loaded this row.
+          - name: date
+            description: Date of report
+          - name: campaign_id
+            description: Campaign ID
+          - name: campaign_name
+            description: Campaign name
+          - name: impressions
+            description: Impressions (BIGINT)
+          - name: clicks
+            description: Clicks (BIGINT)
+          - name: spend
+            description: Spend (BIGINT)
+          - name: payload
+            description: Full API row as JSONB for replay.
+          - name: created_at
+            description: Creation date for the relevant record.
