@@ -1,5 +1,38 @@
-# Intermediate models: unified platform-agnostic layer
+# Intermediate models: unified platform-agnostic layer; tests fail pipeline when schema/quality violated
 version: 2
 models:
   - name: int_ad_performance
-    description: Unified ad performance (Meta + Google) with consistent schema.
+    description: Unified ad performance (Meta + Google) with consistent schema; platform column identifies source.
+    columns:
+      - name: date
+        description: Report date.
+        tests:
+          - not_null
+      - name: platform
+        description: Source platform (meta, google).
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['meta', 'google']
+      - name: campaign_id
+        description: Platform campaign ID.
+        tests:
+          - not_null
+      - name: campaign_name
+        description: Platform campaign name (optional).
+      - name: ad_set_id
+        description: Ad set ID (Meta/Google); null for Meta insights at campaign level.
+      - name: impressions
+        description: Impressions.
+        tests:
+          - not_null
+      - name: clicks
+        description: Clicks.
+        tests:
+          - not_null
+      - name: spend
+        description: Spend.
+        tests:
+          - not_null
+      - name: conversions
+        description: Conversions (null when not provided by API).
