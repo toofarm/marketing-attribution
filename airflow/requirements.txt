@@ -1,6 +1,10 @@
 apache-airflow-providers-celery
 dbt-postgres
 google-ads>=23.0.0
+joblib
+pandas
 psycopg2-binary
 requests
+scikit-learn
+shap
 pytest

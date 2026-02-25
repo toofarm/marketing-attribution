@@ -5,6 +5,9 @@ venv/
 .venv/
 .pytest_cache/
 
+# ML artifacts (trained models)
+ml/artifacts/
+
 # Airflow logs, database, and config files
 airflow.db
 airflow/logs/
