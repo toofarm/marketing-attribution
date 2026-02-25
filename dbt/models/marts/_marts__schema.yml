@@ -2,7 +2,18 @@
 version: 2
 models:
   - name: mart_attribution_inputs
-    description: Conversion events with touchpoint sequence for ML attribution (placeholder until Phase 3).
+    description: Conversion events with touchpoint sequence for ML attribution; one row per (date, platform, campaign_id) with conversions > 0.
+    columns:
+      - name: conversion_date
+        description: Date of the conversion event.
+      - name: platform
+        description: Source platform (meta, google).
+      - name: campaign_id
+        description: Platform campaign ID for this touchpoint.
+      - name: touchpoint_sequence
+        description: Single touchpoint as platform:campaign_id (multi-touchpoint paths later).
+      - name: conversion_value
+        description: Conversion count/value for this event.
   - name: mart_campaign_performance
     description: Campaign performance summary for dashboards; one row per date, platform, campaign (aggregated from int_ad_performance).
     columns:

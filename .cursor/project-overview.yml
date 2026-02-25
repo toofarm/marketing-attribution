@@ -46,10 +46,10 @@ This app describes a data engineering pipeline that ingests campaign performance
 
 ### Phase 2: Data ingestion
 
-- [ ] Ingest data from Meta and Google Ads APIs into PostgreSQL (dev) or Snowflake (prod)
-- [ ] Store raw data in the `raw` schema
-- [ ] Create a daily Airflow DAG to ingest data
-- [ ] Test the ingestion process
+- [X] Ingest data from Meta and Google Ads APIs into PostgreSQL (dev) or Snowflake (prod)
+- [X] Store raw data in the `raw` schema
+- [X] Create a daily Airflow DAG to ingest data
+- [X] Test the ingestion process
 
 #### Phase 2 detailed explanation
 
@@ -67,8 +67,8 @@ The Trigger dbt task uses Airflow's BashOperator to run dbt run --select staging
 
 ### Phase 3: Data transformation layer
 
-- [ ] Transform the raw data into a unified schema using dbt
-- [ ] Test the transformation process
+- [X] Transform the raw data into a unified schema using dbt
+- [X] Test the transformation process
 
 #### Phase 3 detailed explanation
 
